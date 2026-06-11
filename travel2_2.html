@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅遊記帳本</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, sans-serif; background: #f2f2f7; color: #1c1c1e; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 60px; }
+.title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+.sub { font-size: 13px; color: #8e8e93; margin-bottom: 16px; }
+.tabbar { display: flex; background: #e5e5ea; border-radius: 12px; padding: 3px; gap: 2px; margin-bottom: 16px; }
+.tabbar button { flex: 1; border: none; background: transparent; padding: 8px 2px; font-size: 13px; border-radius: 9px; cursor: pointer; color: #3c3c43; font-family: inherit; font-weight: 500; }
+.tabbar button.on { background: #ffffff; color: #007aff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.page { display: none; }
+.page.on { display: block; }
+.card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.card-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: #1c1c1e; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 13px; color: #8e8e93; margin-bottom: 5px; font-weight: 500; }
+.field input, .field select, .field textarea {
+  display: block; width: 100%; padding: 11px 13px; font-size: 16px;
+  border: 1.5px solid #d1d1d6; border-radius: 10px; background: #fff;
+  color: #1c1c1e; font-family: inherit; -webkit-appearance: none; appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none; border-color: #007aff;
+}
+.field textarea { min-height: 64px; resize: vertical; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 11px 20px; border-radius: 10px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; }
+.btn-blue { background: #007aff; color: #fff; }
+.btn-gray { background: #e5e5ea; color: #1c1c1e; }
+.btn-red { background: #fff0f0; color: #ff3b30; border: 1.5px solid #ffcccc; }
+.btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 8px; }
+.hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; padding: 18px; margin-bottom: 12px; color: #fff; }
+.hero-name { font-size: 20px; font-weight: 700; }
+.hero-dates { font-size: 13px; opacity: .85; margin-top: 3px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.metric { background: #fff; border-radius: 12px; padding: 14px; }
+.metric-lbl { font-size: 12px; color: #8e8e93; margin-bottom: 4px; font-weight: 500; }
+.metric-val { font-size: 20px; font-weight: 700; color: #1c1c1e; }
+.metric-sub { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+.prog-bg { background: #e5e5ea; border-radius: 5px; height: 10px; overflow: hidden; margin: 8px 0; }
+.prog-fg { height: 100%; border-radius: 5px; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.badge-g { background: #d4f0d4; color: #1a5c1a; }
+.badge-y { background: #fdedc0; color: #7a4800; }
+.badge-r { background: #ffd6d6; color: #8b0000; }
+.badge-b { background: #dde8ff; color: #003399; }
+.ex-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f2f2f7; }
+.ex-row:last-child { border-bottom: none; }
+.ex-icon { width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.ex-body { flex: 1; min-width: 0; }
+.ex-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-meta { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+.ex-amt { font-size: 15px; font-weight: 700; text-align: right; flex-shrink: 0; }
+.ex-orig { font-size: 12px; color: #8e8e93; text-align: right; }
+.tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tag-wrap button { padding: 6px 13px; border-radius: 20px; border: 1.5px solid #d1d1d6; background: #fff; font-size: 13px; cursor: pointer; font-family: inherit; color: #3c3c43; }
+.tag-wrap button.on { background: #007aff; color: #fff; border-color: #007aff; }
+.overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 999; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 24px 16px; }
+.modal { background: #fff; border-radius: 18px; padding: 20px; max-width: 560px; margin: 0 auto; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.modal-head h3 { font-size: 18px; font-weight: 700; }
+.modal-head button { background: #e5e5ea; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.rate-hint { font-size: 13px; color: #007aff; margin-top: 5px; cursor: pointer; }
+.chk-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #3c3c43; margin-top: 6px; }
+.chk-row input[type=checkbox] { width: 18px; height: 18px; }
+.sep { height: 1px; background: #f2f2f7; margin: 12px 0; }
+.empty { text-align: center; padding: 32px 16px; color: #8e8e93; font-size: 14px; }
+.bar-row { margin-bottom: 10px; }
+.bar-row .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.bar-row .bar-bg { background: #f2f2f7; border-radius: 4px; height: 8px; overflow: hidden; }
+.bar-row .bar-fg { height: 100%; border-radius: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; background: #e5f0ff; color: #007aff; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; }
+.chip .x { cursor: pointer; font-size: 15px; opacity: .7; line-height: 1; }
+@media (max-width: 400px) { .row2, .row3 { grid-template-columns: 1fr; } .grid4 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">旅遊記帳本 ✈️</div>
+  <div class="sub">資料儲存於本機瀏覽器，離線可用</div>
+
+  <div class="tabbar">
+    <button id="tab0" class="on" onclick="switchTab(0)">儀表板</button>
+    <button id="tab1" onclick="switchTab(1)">記帳</button>
+    <button id="tab2" onclick="switchTab(2)">分析</button>
+    <button id="tab3" onclick="switchTab(3)">分帳</button>
+    <button id="tab4" onclick="switchTab(4)">旅程</button>
+  </div>
+
+  <!-- 儀表板 -->
+  <div id="page0" class="page on">
+    <div id="notrip" class="card" style="text-align:center;padding:40px 16px;">
+      <div style="font-size:52px;margin-bottom:12px;">🗺️</div>
+      <div style="font-size:17px;font-weight:700;margin-bottom:8px;">尚未建立旅程</div>
+      <div style="font-size:14px;color:#8e8e93;margin-bottom:18px;">請先建立旅遊計畫才能開始記帳</div>
+      <button class="btn btn-blue" onclick="switchTab(4)">＋ 建立旅程</button>
+    </div>
+    <div id="dashwrap" style="display:none;">
+      <div class="hero">
+        <div class="hero-name" id="d_name">—</div>
+        <div class="hero-dates" id="d_dates">—</div>
+      </div>
+      <div class="grid4">
+        <div class="metric"><div class="metric-lbl">總預算</div><div class="metric-val" id="d_budget">—</div></div>
+        <div class="metric"><div class="metric-lbl">已花費</div><div class="metric-val" id="d_spent">—</div></div>
+        <div class="metric"><div class="metric-lbl">剩餘預算</div><div class="metric-val" id="d_remain">—</div></div>
+        <div class="metric"><div class="metric-lbl">今日可用</div><div class="metric-val" id="d_daily">—</div><div class="metric-sub" id="d_dailysub"></div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:600;font-size:15px;">預算進度</span>
+          <span class="badge badge-g" id="d_pct">0%</span>
+        </div>
+        <div class="prog-bg"><div class="prog-fg" id="d_bar" style="width:0%;background:#34c759;"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8e8e93;margin-top:4px;">
+          <span>警示 <span id="d_wy">80</span>% ／ 超支 <span id="d_wr">100</span>%</span>
+          <span id="d_of"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">最近紀錄</div>
+        <div id="d_recent"><div class="empty">尚無紀錄</div></div>
+        <div style="text-align:right;margin-top:8px;">
+          <button class="btn btn-gray btn-sm" onclick="switchTab(1)">查看全部 →</button>
+        </div>
+      </div>
+      <div class="card" id="eur_card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-weight:600;font-size:15px;">💶 即時換算</span>
+          <span id="eur_time" style="font-size:11px;color:#8e8e93;"></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:10px;">
+          <div style="flex:1;">
+            <label style="font-size:12px;color:#8e8e93;margin-bottom:4px;display:block;">金額</label>
+            <input type="number" id="eur_amt" value="100" style="width:100%;padding:10px 12px;border:1.5px solid #d1d1d6;border-radius:10px;font-size:16px;font-family:inherit;" oninput="calcEur()">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:12px;color:#8e8e93;margin-bottom:4px;display:block;">幣別</label>
+            <select id="eur_from" style="width:100%;padding:10px 12px;border:1.5px solid #d1d1d6;border-radius:10px;font-size:15px;font-family:inherit;background:#fff;-webkit-appearance:none;" onchange="fetchEurRates()">
+              <option value="EUR">EUR 歐元</option>
+              <option value="USD">USD 美元</option>
+              <option value="JPY">JPY 日圓</option>
+              <option value="TWD">TWD 新台幣</option>
+              <option value="GBP">GBP 英鎊</option>
+              <option value="HKD">HKD 港幣</option>
+              <option value="CNY">CNY 人民幣</option>
+              <option value="KRW">KRW 韓元</option>
+              <option value="THB">THB 泰銖</option>
+              <option value="SGD">SGD 新幣</option>
+              <option value="AUD">AUD 澳幣</option>
+            </select>
+          </div>
+          <button class="btn btn-blue btn-sm" onclick="fetchEurRates()" style="flex-shrink:0;padding:10px 14px;">↻</button>
+        </div>
+        <div id="eur_results" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+        <div id="eur_status" style="font-size:12px;color:#8e8e93;margin-top:8px;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page1" class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div style="font-size:18px;font-weight:700;">花費紀錄</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-blue btn-sm" onclick="openModal(null)">＋ 新增</button>
+        <button class="btn btn-gray btn-sm" onclick="exportCSV()">⬇ CSV</button>
+      </div>
+    </div>
+    <div class="card" style="padding:10px 12px;margin-bottom:10px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="f_search" placeholder="搜尋商家 / 備註…" style="flex:1;min-width:120px;padding:8px 11px;border:1.5px solid #d1d1d6;border-radius:9px;font-size:14px;font-family:inherit;background:#fff;-webkit-appearance:none;" oninput="renderList()">
+        <select id="f_cat" style="padding:8px 11px;border:1.5px solid #d1d1d6;border-radius:9px;font-size:14px;font-family:inherit;background:#fff;-webkit-appearance:none;" onchange="renderList()">
+          <option value="">全部類別</option>
+        </select>
+      </div>
+    </div>
+    <div class="card"><div id="explist"><div class="empty">尚無花費紀錄</div></div></div>
+  </div>
+
+  <!-- 分析 -->
+  <div id="page2" class="page">
+    <div style="font-size:18px;font-weight:700;margin-bottom:12px;">分析看板</div>
+    <div class="card"><div class="card-title">類別分佈</div><div id="ana_cat"><div class="empty">尚無資料</div></div></div>
+    <div class="card"><div class="card-title">付款方式</div><div id="ana_pay"><div class="empty">尚無資料</div></div></div>
+    <div class="card"><div class="card-title">每日動態預算</div><div id="ana_day"><div class="empty">設定旅程後顯示</div></div></div>
+  </div>
+
+  <!-- 分帳 -->
+  <div id="page3" class="page">
+    <div style="font-size:18px;font-weight:700;margin-bottom:12px;">多人分帳</div>
+    <div class="card">
+      <div class="card-title">成員</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="m_input" placeholder="輸入成員名字" style="flex:1;padding:11px 13px;border:1.5px solid #d1d1d6;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;">
+        <button class="btn btn-blue" onclick="addMember()">新增</button>
+      </div>
+      <div id="m_list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">結算結果</div>
+      <div id="settle"><div class="empty">新增成員並記錄分帳花費後顯示</div></div>
+    </div>
+  </div>
+
+  <!-- 旅程設定 -->
+  <div id="page4" class="page">
+    <div style="font-size:18px;font-weight:700;margin-bottom:12px;">旅程設定</div>
+    <div class="card">
+      <div class="field"><label>旅程名稱</label><input type="text" id="s_name" placeholder="例：2026 東京五日遊"></div>
+      <div class="row2">
+        <div class="field"><label>出發日期</label><input type="date" id="s_start"></div>
+        <div class="field"><label>結束日期</label><input type="date" id="s_end"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>主貨幣</label>
+          <select id="s_cur">
+            <option value="TWD">TWD 新台幣</option>
+            <option value="HKD">HKD 港幣</option>
+            <option value="CNY">CNY 人民幣</option>
+            <option value="USD">USD 美元</option>
+            <option value="EUR">EUR 歐元</option>
+            <option value="JPY">JPY 日圓</option>
+            <option value="GBP">GBP 英鎊</option>
+            <option value="SGD">SGD 新幣</option>
+          </select>
+        </div>
+        <div class="field"><label>總預算</label><input type="number" id="s_budget" placeholder="60000"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>黃色警示 %</label><input type="number" id="s_wy" value="80" min="1" max="99"></div>
+        <div class="field"><label>紅色超支 %</label><input type="number" id="s_wr" value="100" min="1" max="200"></div>
+      </div>
+      <button class="btn btn-blue" onclick="saveTrip()" style="width:100%;">✓ 儲存旅程設定</button>
+      <div id="s_msg" style="display:none;text-align:center;margin-top:10px;font-size:14px;color:#34c759;font-weight:600;">✓ 已儲存！</div>
+    </div>
+    <div class="card">
+      <div class="card-title">花費類別</div>
+      <div id="cat_tags" class="tag-wrap"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <input type="text" id="cat_new" placeholder="新增類別" style="flex:1;padding:11px 13px;border:1.5px solid #d1d1d6;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;">
+        <button class="btn btn-gray" onclick="addCat()">＋ 新增</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">資料管理</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-gray" onclick="exportCSV()">匯出 CSV</button>
+        <button class="btn btn-red" onclick="clearAll()">清除全部資料</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/編輯 Modal -->
+<div id="overlay" class="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="m_title">新增花費</h3>
+      <button onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="row3">
+      <div class="field"><label>外幣金額</label><input type="number" id="m_fgn" placeholder="0" oninput="calcHome()"></div>
+      <div class="field"><label>幣別</label>
+        <select id="m_cur" onchange="onCurChange()">
+          <option>JPY</option><option>USD</option><option>EUR</option><option>KRW</option>
+          <option>GBP</option><option>HKD</option><option>CNY</option><option>THB</option>
+          <option>SGD</option><option>AUD</option><option>TWD</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>匯率 <span id="m_rsrc" style="font-size:11px;color:#007aff;"></span></label>
+        <input type="number" id="m_rate" step="0.0001" placeholder="填入匯率" oninput="calcHome()">
+        <div class="rate-hint" onclick="getRate()">↻ 抓即時匯率</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>折合 <strong id="m_hc">TWD</strong></label>
+      <input type="number" id="m_home" placeholder="自動計算" style="background:#f9f9f9;">
+    </div>
+
+    <div class="row2">
+      <div class="field"><label>日期</label><input type="date" id="m_date"></div>
+      <div class="field"><label>時間</label><input type="time" id="m_time"></div>
+    </div>
+
+    <div class="field">
+      <label>類別</label>
+      <div class="tag-wrap" id="m_cats"></div>
+    </div>
+
+    <div class="row2">
+      <div class="field"><label>付款方式</label>
+        <select id="m_pay"><option>現金</option><option>信用卡 A</option><option>信用卡 B</option><option>電子支付</option></select>
+      </div>
+      <div class="field"><label>地點 / 商家</label><input type="text" id="m_place" placeholder="例：一蘭拉麵"></div>
+    </div>
+
+    <div class="field"><label>備註</label><textarea id="m_note" placeholder="補充說明…"></textarea></div>
+
+    <div class="field">
+      <label>跨日平攤</label>
+      <div class="chk-row">
+        <input type="checkbox" id="m_spread" onchange="toggleSpread()">
+        <span>平攤至多天（例：住宿費）</span>
+      </div>
+      <div id="spread_days" style="display:none;margin-top:8px;display:none;">
+        <input type="number" id="m_spd" value="2" min="1" style="width:80px;padding:8px;border:1.5px solid #d1d1d6;border-radius:9px;font-size:16px;">
+        <span style="font-size:13px;color:#8e8e93;margin-left:6px;">天</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>分帳</label>
+      <div class="chk-row">
+        <input type="checkbox" id="m_split" onchange="toggleSplit()">
+        <span>此筆費用需多人分攤</span>
+      </div>
+      <div id="split_who" style="display:none;margin-top:10px;">
+        <div class="field"><label>墊款人</label><select id="m_payer"></select></div>
+        <div class="field"><label>分攤成員</label><div id="m_members"></div></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-gray" onclick="closeModal()">取消</button>
+      <button class="btn btn-blue" onclick="saveExp()">✓ 儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── 資料 ────────────────────────────────────────────────────────
+var D = {
+  trip: null,
+  exps: [],
+  cats: ['機票','住宿','交通','餐飲','購物','門票/娛樂','保險/行政','其他'],
+  members: [],
+  eid: null
+};
+var COLORS = {'機票':'#5856d6','住宿':'#34c759','交通':'#007aff','餐飲':'#ff9500','購物':'#ff2d55','門票/娛樂':'#af52de','保險/行政':'#8e8e93','其他':'#30b0c7'};
+var EMOJI  = {'機票':'✈️','住宿':'🏠','交通':'🚗','餐飲':'🍜','購物':'🛍️','門票/娛樂':'🎟️','保險/行政':'📋','其他':'💰'};
+var PAYC   = {'現金':'#34c759','信用卡 A':'#5856d6','信用卡 B':'#007aff','電子支付':'#ff9500'};
+var selCat = null;
+
+function persist() { try { localStorage.setItem('tvl6', JSON.stringify(D)); } catch(e) {} }
+function hydrate() {
+  try {
+    var raw = localStorage.getItem('tvl6');
+    if (!raw) return;
+    var obj = JSON.parse(raw);
+    if (obj.trip)    D.trip    = obj.trip;
+    if (obj.exps)    D.exps    = obj.exps;
+    if (obj.cats)    D.cats    = obj.cats;
+    if (obj.members) D.members = obj.members;
+  } catch(e) {}
+}
+
+// ─── tab ─────────────────────────────────────────────────────────
+function switchTab(n) {
+  for (var i = 0; i < 5; i++) {
+    document.getElementById('page' + i).className = 'page' + (i === n ? ' on' : '');
+    document.getElementById('tab'  + i).className = (i === n ? 'on' : '');
+  }
+  if (n === 2) renderAna();
+  if (n === 3) renderSplit();
+}
+
+// ─── 格式 ────────────────────────────────────────────────────────
+function fmt(n) {
+  var syms = {TWD:'NT$',HKD:'HK$',CNY:'¥',USD:'$',JPY:'¥',SGD:'S$',EUR:'€',GBP:'£'};
+  var cur = D.trip ? D.trip.currency : 'TWD';
+  var s = syms[cur] || cur + '$';
+  return s + Math.round(n).toLocaleString();
+}
+function totalSpent() {
+  var s = 0;
+  for (var i = 0; i < D.exps.length; i++) s += parseFloat(D.exps[i].twd) || 0;
+  return s;
+}
+function tripDays() {
+  if (!D.trip) return 1;
+  var diff = new Date(D.trip.end) - new Date(D.trip.start);
+  return Math.max(1, Math.round(diff / 86400000) + 1);
+}
+
+// ─── 儀表板 ──────────────────────────────────────────────────────
+function renderDash() {
+  var notrip   = document.getElementById('notrip');
+  var dashwrap = document.getElementById('dashwrap');
+  if (!D.trip) { notrip.style.display = 'block'; dashwrap.style.display = 'none'; return; }
+  notrip.style.display = 'none'; dashwrap.style.display = 'block';
+
+  var t = D.trip;
+  document.getElementById('d_name').innerHTML = t.name;
+  document.getElementById('d_dates').innerHTML = t.start.replace(/-/g,'/') + ' – ' + t.end.replace(/-/g,'/') + ' · ' + tripDays() + ' 天';
+  document.getElementById('d_wy').innerHTML = t.warnY;
+  document.getElementById('d_wr').innerHTML = t.warnR;
+
+  var spent  = totalSpent();
+  var remain = t.budget - spent;
+  var pct    = t.budget > 0 ? spent / t.budget * 100 : 0;
+
+  document.getElementById('d_budget').innerHTML = fmt(t.budget);
+  document.getElementById('d_spent' ).innerHTML = fmt(spent);
+  document.getElementById('d_remain').innerHTML = fmt(remain);
+  document.getElementById('d_of'    ).innerHTML = fmt(spent) + ' / ' + fmt(t.budget);
+
+  var today = new Date(); today.setHours(0,0,0,0);
+  var sd    = new Date(t.start); sd.setHours(0,0,0,0);
+  var ed    = new Date(t.end);   ed.setHours(23,59,59,999);
+  var remDays = today < sd ? tripDays() : today > ed ? 1 : Math.max(1, Math.round((ed - today) / 86400000) + 1);
+  document.getElementById('d_daily'   ).innerHTML = fmt(Math.max(0, Math.round(remain / remDays)));
+  document.getElementById('d_dailysub').innerHTML = '剩餘 ' + remDays + ' 天平均';
+
+  var bar = document.getElementById('d_bar');
+  bar.style.width      = Math.min(100, pct).toFixed(1) + '%';
+  bar.style.background = pct >= t.warnR ? '#ff3b30' : pct >= t.warnY ? '#ff9500' : '#34c759';
+
+  var badge = document.getElementById('d_pct');
+  badge.innerHTML = pct.toFixed(1) + '%';
+  badge.className = 'badge ' + (pct >= t.warnR ? 'badge-r' : pct >= t.warnY ? 'badge-y' : 'badge-g');
+
+  var sorted = D.exps.slice().sort(function(a,b){ return a.dt < b.dt ? 1 : -1; }).slice(0,5);
+  document.getElementById('d_recent').innerHTML = sorted.length ? sorted.map(rowHTML).join('') : '<div class="empty">尚無紀錄</div>';
+}
+
+// ─── 花費列表 ─────────────────────────────────────────────────────
+function rowHTML(e) {
+  var col = COLORS[e.cat] || '#8e8e93';
+  var em  = EMOJI [e.cat] || '💰';
+  var hc  = D.trip ? D.trip.currency : 'TWD';
+  var orig = (e.cur !== hc) ? '<div class="ex-orig">' + e.fgn + ' ' + e.cur + '</div>' : '';
+  return '<div class="ex-row">' +
+    '<div class="ex-icon" style="background:' + col + '1a;">' + em + '</div>' +
+    '<div class="ex-body"><div class="ex-name">' + (e.place || e.cat) + '</div>' +
+    '<div class="ex-meta">' + e.date + ' · ' + e.pay + ' · <span class="badge badge-b" style="font-size:10px;">' + e.cat + '</span></div></div>' +
+    '<div><div class="ex-amt">' + fmt(e.twd) + '</div>' + orig + '</div>' +
+    '<button class="btn btn-gray btn-sm" style="margin-left:6px;" onclick="openModal(\'' + e.id + '\')">✏️</button>' +
+    '<button class="btn btn-red  btn-sm" style="margin-left:4px;" onclick="delExp(\'' + e.id + '\')">🗑</button>' +
+    '</div>';
+}
+
+function renderList() {
+  var s = document.getElementById('f_search').value || '';
+  var c = document.getElementById('f_cat').value || '';
+  var list = D.exps.slice().sort(function(a,b){ return a.dt < b.dt ? 1 : -1; });
+  if (s) list = list.filter(function(e){ return ((e.place||'')+(e.note||'')).toLowerCase().indexOf(s.toLowerCase()) >= 0; });
+  if (c) list = list.filter(function(e){ return e.cat === c; });
+  document.getElementById('explist').innerHTML = list.length ? list.map(rowHTML).join('') : '<div class="empty">尚無花費紀錄</div>';
+  var fc = document.getElementById('f_cat'), cv = fc.value;
+  fc.innerHTML = '<option value="">全部類別</option>' + D.cats.map(function(x){ return '<option' + (x===cv?' selected':'') + '>' + x + '</option>'; }).join('');
+}
+
+function delExp(id) {
+  if (!confirm('確定刪除此筆紀錄？')) return;
+  D.exps = D.exps.filter(function(e){ return e.id !== id; });
+  persist(); renderAll();
+}
+
+// ─── 分析 ─────────────────────────────────────────────────────────
+function renderAna() {
+  // 類別
+  var ct = {}; for (var i=0;i<D.exps.length;i++){ var e=D.exps[i]; ct[e.cat]=(ct[e.cat]||0)+(parseFloat(e.twd)||0); }
+  var ctot = 0; for (var k in ct) ctot += ct[k];
+  var catEl = document.getElementById('ana_cat');
+  if (!ctot) { catEl.innerHTML = '<div class="empty">尚無資料</div>'; }
+  else {
+    var ckeys = Object.keys(ct).sort(function(a,b){ return ct[b]-ct[a]; });
+    catEl.innerHTML = ckeys.map(function(k){
+      var pct = (ct[k]/ctot*100).toFixed(1);
+      var col = COLORS[k]||'#8e8e93';
+      return '<div class="bar-row"><div class="bar-label"><span>'+(EMOJI[k]||'')+ ' '+k+'</span><span style="font-weight:600;">'+fmt(ct[k])+' ('+pct+'%)</span></div>' +
+        '<div class="bar-bg"><div class="bar-fg" style="width:'+pct+'%;background:'+col+';"></div></div></div>';
+    }).join('');
+  }
+  // 付款
+  var pt = {}; for (var i=0;i<D.exps.length;i++){ var e=D.exps[i]; pt[e.pay]=(pt[e.pay]||0)+(parseFloat(e.twd)||0); }
+  var ptot = 0; for (var k in pt) ptot += pt[k];
+  var payEl = document.getElementById('ana_pay');
+  if (!ptot) { payEl.innerHTML = '<div class="empty">尚無資料</div>'; }
+  else {
+    var pkeys = Object.keys(pt).sort(function(a,b){ return pt[b]-pt[a]; });
+    payEl.innerHTML = pkeys.map(function(k){
+      var pct = (pt[k]/ptot*100).toFixed(1);
+      var col = PAYC[k]||'#8e8e93';
+      return '<div class="bar-row"><div class="bar-label"><span>'+k+'</span><span style="font-weight:600;">'+fmt(pt[k])+' ('+pct+'%)</span></div>' +
+        '<div class="bar-bg"><div class="bar-fg" style="width:'+pct+'%;background:'+col+';"></div></div></div>';
+    }).join('');
+  }
+  // 每日
+  var dayEl = document.getElementById('ana_day');
+  if (!D.trip) { dayEl.innerHTML = '<div class="empty">設定旅程後顯示</div>'; return; }
+  var sd = new Date(D.trip.start), ed2 = new Date(D.trip.end), days = [];
+  var cur = new Date(sd);
+  while (cur <= ed2) { days.push(cur.toISOString().split('T')[0]); cur = new Date(cur.getTime()+86400000); }
+  var today2 = new Date().toISOString().split('T')[0];
+  var rem = D.trip.budget;
+  dayEl.innerHTML = days.map(function(day, i){
+    var alloc = rem / (days.length - i);
+    var s = 0; for (var j=0;j<D.exps.length;j++){ if (D.exps[j].date===day) s += parseFloat(D.exps[j].twd)||0; }
+    rem = Math.max(0, rem - s);
+    var over = s > alloc, isT = day === today2;
+    var pct = alloc > 0 ? Math.min(100, s/alloc*100) : 0;
+    return '<div style="margin-bottom:12px;'+(isT?'background:#f0f8ff;padding:8px;border-radius:10px;':'')+'">' +
+      '<div class="bar-label"><span style="font-weight:'+(isT?700:400)+';">'+day.slice(5)+(isT?' 今天':'')+
+      '</span><span style="color:'+(over?'#ff3b30':'#8e8e93')+';">'+fmt(s)+' / '+fmt(Math.round(alloc))+'</span></div>'+
+      '<div class="bar-bg"><div class="bar-fg" style="width:'+pct.toFixed(1)+'%;background:'+(over?'#ff3b30':'#5856d6')+';"></div></div></div>';
+  }).join('');
+}
+
+// ─── 旅程 ─────────────────────────────────────────────────────────
+function fillSettings() {
+  if (!D.trip) return;
+  var t = D.trip;
+  document.getElementById('s_name'  ).value = t.name     || '';
+  document.getElementById('s_start' ).value = t.start    || '';
+  document.getElementById('s_end'   ).value = t.end      || '';
+  document.getElementById('s_cur'   ).value = t.currency || 'TWD';
+  document.getElementById('s_budget').value = t.budget   || '';
+  document.getElementById('s_wy'    ).value = t.warnY    || 80;
+  document.getElementById('s_wr'    ).value = t.warnR    || 100;
+}
+function saveTrip() {
+  var n  = document.getElementById('s_name'  ).value.trim();
+  var ss = document.getElementById('s_start' ).value;
+  var se = document.getElementById('s_end'   ).value;
+  if (!n || !ss || !se) { alert('請填寫旅程名稱與日期'); return; }
+  D.trip = {
+    name: n, start: ss, end: se,
+    currency: document.getElementById('s_cur'   ).value,
+    budget:   parseFloat(document.getElementById('s_budget').value) || 0,
+    warnY:    parseFloat(document.getElementById('s_wy'    ).value) || 80,
+    warnR:    parseFloat(document.getElementById('s_wr'    ).value) || 100
+  };
+  persist(); renderAll();
+  var msg = document.getElementById('s_msg');
+  msg.style.display = 'block';
+  setTimeout(function(){ msg.style.display = 'none'; }, 2000);
+}
+
+// ─── 類別 ─────────────────────────────────────────────────────────
+function renderCatTags() {
+  var el = document.getElementById('cat_tags');
+  if (!el) return;
+  el.innerHTML = D.cats.map(function(c){
+    return '<button onclick="rmCat(\'' + c + '\')">' + c + ' ✕</button>';
+  }).join('');
+}
+function addCat() {
+  var v = document.getElementById('cat_new').value.trim();
+  if (v && D.cats.indexOf(v) < 0) { D.cats.push(v); persist(); renderCatTags(); }
+  document.getElementById('cat_new').value = '';
+}
+function rmCat(c) {
+  if (!confirm('刪除類別「' + c + '」？')) return;
+  D.cats = D.cats.filter(function(x){ return x !== c; });
+  persist(); renderCatTags();
+}
+
+// ─── modal ────────────────────────────────────────────────────────
+function openModal(id) {
+  D.eid = id || null;
+  var now = new Date();
+  var pad = function(x){ return String(x).padStart(2,'0'); };
+  if (id) {
+    var e = null;
+    for (var i=0;i<D.exps.length;i++){ if (D.exps[i].id===id){ e=D.exps[i]; break; } }
+    if (!e) return;
+    document.getElementById('m_title').innerHTML = '編輯花費';
+    document.getElementById('m_fgn'  ).value = e.fgn;
+    document.getElementById('m_cur'  ).value = e.cur;
+    document.getElementById('m_rate' ).value = e.rate;
+    document.getElementById('m_home' ).value = e.twd;
+    document.getElementById('m_date' ).value = e.date;
+    document.getElementById('m_time' ).value = e.time || '';
+    document.getElementById('m_pay'  ).value = e.pay;
+    document.getElementById('m_place').value = e.place || '';
+    document.getElementById('m_note' ).value = e.note  || '';
+    document.getElementById('m_spread').checked = !!e.spread;
+    document.getElementById('spread_days').style.display = e.spread ? 'block' : 'none';
+    document.getElementById('m_spd'  ).value = e.spd || 2;
+    document.getElementById('m_split').checked = !!e.splitOn;
+    document.getElementById('split_who').style.display = e.splitOn ? 'block' : 'none';
+    selCat = e.cat;
+  } else {
+    document.getElementById('m_title').innerHTML = '新增花費';
+    document.getElementById('m_fgn'  ).value = '';
+    document.getElementById('m_cur'  ).value = 'JPY';
+    document.getElementById('m_rate' ).value = '';
+    document.getElementById('m_home' ).value = '';
+    document.getElementById('m_date' ).value = now.toISOString().split('T')[0];
+    document.getElementById('m_time' ).value = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    document.getElementById('m_pay'  ).value = '現金';
+    document.getElementById('m_place').value = '';
+    document.getElementById('m_note' ).value = '';
+    document.getElementById('m_spread').checked = false;
+    document.getElementById('spread_days').style.display = 'none';
+    document.getElementById('m_spd'  ).value = 2;
+    document.getElementById('m_split').checked = false;
+    document.getElementById('split_who').style.display = 'none';
+    selCat = D.cats[0];
+  }
+  document.getElementById('m_hc'  ).innerHTML = D.trip ? D.trip.currency : 'TWD';
+  document.getElementById('m_rsrc').innerHTML = '';
+  buildCatSel(selCat);
+  buildSplitWho();
+  document.getElementById('overlay').style.display = 'block';
+  getRate();
+}
+function closeModal() {
+  document.getElementById('overlay').style.display = 'none';
+  D.eid = null;
+}
+function buildCatSel(pre) {
+  selCat = pre || D.cats[0];
+  document.getElementById('m_cats').innerHTML = D.cats.map(function(c){
+    return '<button type="button" class="' + (c===selCat?'on':'') + '" onclick="pickCat(\'' + c + '\')">' + c + '</button>';
+  }).join('');
+}
+function pickCat(c) {
+  selCat = c;
+  var btns = document.querySelectorAll('#m_cats button');
+  for (var i=0;i<btns.length;i++) btns[i].className = (btns[i].textContent===c ? 'on' : '');
+}
+function toggleSpread() {
+  document.getElementById('spread_days').style.display = document.getElementById('m_spread').checked ? 'block' : 'none';
+}
+function toggleSplit() {
+  document.getElementById('split_who').style.display = document.getElementById('m_split').checked ? 'block' : 'none';
+  if (document.getElementById('m_split').checked) buildSplitWho();
+}
+function buildSplitWho() {
+  var py = document.getElementById('m_payer');
+  var ms = document.getElementById('m_members');
+  if (!D.members.length) {
+    py.innerHTML = '<option>— 請先新增成員 —</option>';
+    ms.innerHTML = '<div style="font-size:13px;color:#8e8e93;">請先在「分帳」頁面新增成員</div>';
+    return;
+  }
+  py.innerHTML = D.members.map(function(m){ return '<option>' + m + '</option>'; }).join('');
+  ms.innerHTML = D.members.map(function(m){
+    return '<div class="chk-row"><input type="checkbox" id="spm_'+m+'" checked><label for="spm_'+m+'">' + m + '</label></div>';
+  }).join('');
+}
+function calcHome() {
+  var f = parseFloat(document.getElementById('m_fgn' ).value) || 0;
+  var r = parseFloat(document.getElementById('m_rate').value) || 0;
+  if (f && r) document.getElementById('m_home').value = (f * r).toFixed(0);
+}
+function onCurChange() { document.getElementById('m_rsrc').innerHTML=''; getRate(); }
+function getRate() {
+  var cur = document.getElementById('m_cur').value;
+  var hc  = D.trip ? D.trip.currency : 'TWD';
+  if (cur === hc) { document.getElementById('m_rate').value='1'; document.getElementById('m_rsrc').innerHTML=''; calcHome(); return; }
+  var fb  = {JPY:0.2174,USD:32.5,EUR:35.2,KRW:0.024,GBP:41.5,HKD:4.15,CNY:4.48,THB:0.88,SGD:24.1,AUD:20.8};
+  document.getElementById('m_rsrc').innerHTML = '(載入中…)';
+  fetch('https://api.exchangerate-api.com/v4/latest/' + cur)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var rate = d.rates[hc];
+      if (rate) { document.getElementById('m_rate').value=rate.toFixed(4); document.getElementById('m_rsrc').innerHTML='(即時)'; calcHome(); }
+      else throw 0;
+    })
+    .catch(function(){
+      if (fb[cur]) { document.getElementById('m_rate').value=fb[cur]; document.getElementById('m_rsrc').innerHTML='(估算)'; calcHome(); }
+      else document.getElementById('m_rsrc').innerHTML='(請手動輸入)';
+    });
+}
+function saveExp() {
+  var fgn  = parseFloat(document.getElementById('m_fgn' ).value) || 0;
+  var cur  = document.getElementById('m_cur'  ).value;
+  var rate = parseFloat(document.getElementById('m_rate').value) || 0;
+  var twd  = parseFloat(document.getElementById('m_home').value) || (fgn * rate);
+  var date = document.getElementById('m_date' ).value;
+  var time = document.getElementById('m_time' ).value;
+  if (!fgn || !twd) { alert('請填入金額'); return; }
+  var splitOn = document.getElementById('m_split').checked;
+  var splitM = [];
+  if (splitOn) {
+    for (var i=0;i<D.members.length;i++){
+      var cb = document.getElementById('spm_' + D.members[i]);
+      if (cb && cb.checked) splitM.push(D.members[i]);
+    }
+  }
+  var obj = {
+    id: D.eid || String(Date.now()),
+    fgn:fgn, cur:cur, rate:rate, twd:twd,
+    date:date, time:time, dt:date+'T'+(time||'00:00'),
+    cat:  selCat || '其他',
+    pay:  document.getElementById('m_pay'  ).value,
+    place:document.getElementById('m_place').value,
+    note: document.getElementById('m_note' ).value,
+    spread:document.getElementById('m_spread').checked,
+    spd:  parseInt(document.getElementById('m_spd').value)||2,
+    splitOn:splitOn, splitM:splitM,
+    payer:document.getElementById('m_payer').value
+  };
+  if (D.eid) {
+    for (var i=0;i<D.exps.length;i++){ if (D.exps[i].id===D.eid){ D.exps[i]=obj; break; } }
+  } else { D.exps.push(obj); }
+  persist(); closeModal(); renderAll();
+}
+
+// ─── 分帳 ─────────────────────────────────────────────────────────
+function addMember() {
+  var v = document.getElementById('m_input').value.trim();
+  if (v && D.members.indexOf(v) < 0) { D.members.push(v); persist(); renderSplit(); }
+  document.getElementById('m_input').value = '';
+}
+function rmMember(m) {
+  D.members = D.members.filter(function(x){ return x !== m; });
+  persist(); renderSplit();
+}
+function renderSplit() {
+  document.getElementById('m_list').innerHTML = D.members.map(function(m){
+    return '<span class="chip">' + m + '<span class="x" onclick="rmMember(\'' + m + '\')">×</span></span>';
+  }).join('');
+  var splits = D.exps.filter(function(e){ return e.splitOn && e.splitM && e.splitM.length; });
+  var debts = {};
+  for (var i=0;i<splits.length;i++){
+    var e=splits[i], n=e.splitM.length, each=(parseFloat(e.twd)||0)/n;
+    for (var j=0;j<e.splitM.length;j++){
+      var m=e.splitM[j];
+      if (m!==e.payer){ var k=m+'->'+e.payer; debts[k]=(debts[k]||0)+each; }
+    }
+  }
+  var ks = Object.keys(debts).filter(function(k){ return debts[k]>0.01; });
+  document.getElementById('settle').innerHTML = ks.length ? ks.map(function(k){
+    var p=k.split('->');
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f2f2f7;font-size:14px;">' +
+      '<span><b>'+p[0]+'</b> 應付給 <b>'+p[1]+'</b></span><span class="badge badge-g">'+fmt(debts[k])+'</span></div>';
+  }).join('') : '<div class="empty">無待結算帳款</div>';
+}
+
+// ─── CSV ──────────────────────────────────────────────────────────
+function exportCSV() {
+  var h = ['日期','時間','類別','付款','地點','外幣','幣別','匯率','主貨幣','備註'];
+  var rows = D.exps.map(function(e){ return [e.date,e.time||'',e.cat,e.pay,e.place||'',e.fgn,e.cur,e.rate,e.twd,e.note||'']; });
+  var csv = [h].concat(rows).map(function(r){ return r.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'travel.csv'; a.click();
+}
+function clearAll() {
+  if (!confirm('確定清除全部資料？')) return;
+  D = {trip:null,exps:[],cats:['機票','住宿','交通','餐飲','購物','門票/娛樂','保險/行政','其他'],members:[],eid:null};
+  persist(); renderAll();
+}
+
+// ─── 關閉 overlay ────────────────────────────────────────────────
+document.getElementById('overlay').onclick = function(ev) { if (ev.target === this) closeModal(); };
+
+// ─── 主渲染 ──────────────────────────────────────────────────────
+function renderAll() { renderDash(); renderList(); renderCatTags(); fillSettings(); }
+
+
+// ─── 歐元即時換算 ──────────────────────────────────────────────────
+var eurRates = null;
+var eurBase  = 'EUR';
+var EUR_TARGETS = ['TWD','USD','JPY','EUR','GBP','HKD','CNY','KRW','THB','SGD','AUD'];
+var EUR_SYMS = {TWD:'NT$',USD:'$',JPY:'¥',EUR:'€',GBP:'£',HKD:'HK$',CNY:'¥',KRW:'₩',THB:'฿',SGD:'S$',AUD:'A$'};
+var EUR_NAMES = {TWD:'新台幣',USD:'美元',JPY:'日圓',EUR:'歐元',GBP:'英鎊',HKD:'港幣',CNY:'人民幣',KRW:'韓元',THB:'泰銖',SGD:'新幣',AUD:'澳幣'};
+var EUR_FB = {TWD:34.8,USD:1.08,JPY:161,EUR:1,GBP:0.85,HKD:8.45,CNY:7.82,KRW:1450,THB:39.5,SGD:1.45,AUD:1.65};
+
+function fetchEurRates() {
+  var base = document.getElementById('eur_from').value;
+  eurBase = base;
+  eurRates = null;
+  document.getElementById('eur_status').innerHTML = '載入中…';
+  document.getElementById('eur_results').innerHTML = '';
+  fetch('https://api.exchangerate-api.com/v4/latest/' + base)
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      eurRates = d.rates;
+      var now = new Date();
+      document.getElementById('eur_time').innerHTML = '更新：' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0') + ' (即時)';
+      document.getElementById('eur_status').innerHTML = '';
+      calcEur();
+    })
+    .catch(function(){
+      // fallback: convert FB rates via EUR base
+      var fb = {};
+      var fromEUR = EUR_FB[base] || 1;
+      EUR_TARGETS.forEach(function(t){
+        fb[t] = (EUR_FB[t] || 1) / fromEUR;
+      });
+      eurRates = fb;
+      document.getElementById('eur_time').innerHTML = '(估算匯率)';
+      document.getElementById('eur_status').innerHTML = '⚠️ 無法取得即時資料，使用參考匯率';
+      calcEur();
+    });
+}
+
+function calcEur() {
+  if (!eurRates) return;
+  var amt = parseFloat(document.getElementById('eur_amt').value) || 0;
+  var base = document.getElementById('eur_from').value;
+  var targets = EUR_TARGETS.filter(function(t){ return t !== base; });
+  document.getElementById('eur_results').innerHTML = targets.map(function(t){
+    var rate = eurRates[t] || 0;
+    var val = amt * rate;
+    var disp = (val >= 1000) ? Math.round(val).toLocaleString() : val.toFixed(2);
+    return '<div style="background:#f9f9fb;border-radius:10px;padding:10px 12px;">' +
+      '<div style="font-size:12px;color:#8e8e93;margin-bottom:3px;">' + (EUR_SYMS[t]||t) + ' ' + EUR_NAMES[t] + '</div>' +
+      '<div style="font-size:17px;font-weight:700;color:#1c1c1e;">' + (EUR_SYMS[t]||'') + disp + '</div>' +
+      '<div style="font-size:11px;color:#8e8e93;margin-top:2px;">1 ' + base + ' = ' + (rate>=1?rate.toFixed(2):rate.toFixed(4)) + ' ' + t + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// 初始載入換算
+setTimeout(fetchEurRates, 300);
+
+hydrate();
+renderAll();
+</script>
+</body>
+</html>
